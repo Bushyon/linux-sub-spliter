@@ -29,6 +29,7 @@ DEFAULT_CONFIG: Dict[str, str] = {
     "CROSSOVER_HZ": "80",
     "RESONANCE": "0.65",
     "HIGHPASS_MAIN": "true",
+    "SUB_MONO": "true",
     "SUB_LATENCY_MS": "10",
     "MAIN_LATENCY_MS": "10",
     "SUB_VOLUME": "100%",
@@ -197,6 +198,7 @@ class SubSpliterDaemon:
 
         self.enable_relay = parse_bool(cfg["ENABLE_RELAY"])
         self.highpass_main = parse_bool(cfg["HIGHPASS_MAIN"])
+        self.sub_mono = parse_bool(cfg["SUB_MONO"])
         self.relay_bin = shutil.which("sub-relay") or str(Path(__file__).with_name("sub_relay.sh"))
 
     def relay(self, action: str) -> None:
@@ -267,11 +269,13 @@ class SubSpliterDaemon:
         run_cmd(["pactl", "set-default-sink", self.virtual_sink])
         move_all_sink_inputs(self.virtual_sink)
 
-        # 3. Low-pass LADSPA sink for subwoofer
+        # 3. Low-pass LADSPA sink for subwoofer (explicit FL,FR so mono upmixes to both L & R pins)
         self.load_module([
             "module-ladspa-sink",
             f"sink_name={self.sub_lp_sink}",
             f"master={self.sub_sink}",
+            "channels=2",
+            "channel_map=front-left,front-right",
             "plugin=butterworth_1902",
             "label=buttlow_iir",
             f"control={crossover_hz},{resonance}",
@@ -292,14 +296,18 @@ class SubSpliterDaemon:
             main_target = self.main_sink
 
         # 5. Parallel loopbacks from master virtual sink monitor to sub and main
-        self.load_module([
+        sub_loopback_args = [
             "module-loopback",
             f"source={self.virtual_sink}.monitor",
             f"sink={self.sub_lp_sink}",
             f"latency_msec={sub_latency}",
             "sink_dont_move=true",
             "source_dont_move=true",
-        ])
+        ]
+        if self.sub_mono:
+            # Downmix L+R to mono -> upmixed identically to both L & R on sub_lowpass
+            sub_loopback_args.extend(["channels=1", "channel_map=mono"])
+        self.load_module(sub_loopback_args)
 
         self.load_module([
             "module-loopback",
@@ -319,8 +327,10 @@ class SubSpliterDaemon:
         set_sink_mute(self.sub_sink, False)
 
         mode_str = f"High-Pass @ {crossover_hz}Hz" if self.highpass_main else "Full-Range"
+        sub_ch_str = "Mono (L+R)" if self.sub_mono else "Stereo"
         log.info(
-            "Crossover active | Sub: Low-Pass @ %sHz (%sms) | Main: %s (%sms)",
+            "Crossover active | Sub: %s Low-Pass @ %sHz (%sms) | Main: %s (%sms)",
+            sub_ch_str,
             crossover_hz,
             sub_latency,
             mode_str,

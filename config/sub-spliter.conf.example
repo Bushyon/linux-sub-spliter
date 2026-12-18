@@ -22,6 +22,10 @@ RESONANCE=0.65
 #   false = Focusrite plays full-range, sub mirrors lows below CROSSOVER_HZ
 HIGHPASS_MAIN=true
 
+# Sum Left + Right to mono for the subwoofer output (sent identically to both L & R AUX pins)
+# Recommended: true (ensures both L and R bass reach the subwoofer even on single-channel/mono cables)
+SUB_MONO=true
+
 # Independent latency compensation in milliseconds (to phase-align sub & mains)
 SUB_LATENCY_MS=10
 MAIN_LATENCY_MS=10
