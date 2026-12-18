@@ -31,9 +31,9 @@ SUB_LATENCY_MS=10
 MAIN_LATENCY_MS=10
 
 # Trim volumes for each branch (leave empty to keep current sink volumes)
-# Supports single value ("100%") or per-channel L/R dB trim (e.g. "-6dB 0dB" = -6 dB Left, 0 dB Right)
+# Supports single value ("100%") or per-channel L/R dB trim (e.g. "-7.5dB 0dB" = -7.5 dB Left, 0 dB Right)
 SUB_VOLUME="100%"
-MAIN_VOLUME="-6dB 0dB"
+MAIN_VOLUME="-7.5dB 0dB"
 
 # Virtual master sink name & UI description
 VIRTUAL_SINK_NAME="xover_master"
