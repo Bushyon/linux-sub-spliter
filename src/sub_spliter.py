@@ -241,9 +241,13 @@ class SubSpliterDaemon:
         # Anti-pop step 2: power ON subwoofer relay and let amp stabilize
         if self.enable_relay:
             self.relay("on")
+            if not self.running:
+                return
             on_delay = float(self.cfg["RELAY_ON_DELAY"])
             if on_delay > 0:
                 time.sleep(on_delay)
+        if not self.running:
+            return
 
         crossover_hz = self.cfg["CROSSOVER_HZ"]
         resonance = self.cfg["RESONANCE"]
