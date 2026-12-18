@@ -134,15 +134,23 @@ def set_sink_mute(sink: str, muted: bool) -> None:
     run_cmd(["pactl", "set-sink-mute", sink, "1" if muted else "0"])
 
 
+def parse_pa_volume_token(token: str) -> str:
+    """Convert absolute dB tokens (e.g. '-6dB', '0dB') to exact PulseAudio/PipeWire integer volume."""
+    m = re.fullmatch(r"([+-]?\d+(?:\.\d+)?)db", token.strip(), re.IGNORECASE)
+    if m:
+        db = float(m.group(1))
+        pa_vol = max(0, min(65536 * 2, round(65536 * (10.0 ** (db / 60.0)))))
+        return str(pa_vol)
+    return token
+
+
 def set_sink_volume(sink: str, volume: str) -> None:
-    tokens = volume.split()
+    tokens = [parse_pa_volume_token(t) for t in volume.split()]
     if not tokens:
         return
-    # If any channel uses relative +/- dB or % syntax (e.g. "-6dB 0dB"),
-    # reset to 100% (0 dB) first so restarts never accumulate offsets.
-    if any(t.startswith(("+", "-")) for t in tokens):
-        run_cmd(["pactl", "set-sink-volume", sink, "100%"])
-    run_cmd(["pactl", "set-sink-volume", "--", sink] + tokens)
+    r = run_cmd(["pactl", "set-sink-volume", sink] + tokens)
+    if r.returncode != 0 and r.stderr.strip():
+        log.warning("set-sink-volume %s %s failed: %s", sink, tokens, r.stderr.strip())
 
 
 def move_all_sink_inputs(target_sink: str, ignore_sinks: Optional[set] = None) -> None:
