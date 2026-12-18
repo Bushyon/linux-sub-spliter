@@ -4,8 +4,15 @@
 
 set -euo pipefail
 
-# Load system then user config if present
-for cfg in /etc/sub-spliter/config.conf "${XDG_CONFIG_HOME:-$HOME/.config}/sub-spliter/config.conf"; do
+# Load system then user config if present (safe under set -u when HOME is unset in systemd)
+CFG_FILES=("/etc/sub-spliter/config.conf")
+if [[ -n "${XDG_CONFIG_HOME:-}" ]]; then
+    CFG_FILES+=("$XDG_CONFIG_HOME/sub-spliter/config.conf")
+elif [[ -n "${HOME:-}" ]]; then
+    CFG_FILES+=("$HOME/.config/sub-spliter/config.conf")
+fi
+
+for cfg in "${CFG_FILES[@]}"; do
     if [[ -r "$cfg" ]]; then
         # shellcheck disable=SC1090
         source "$cfg"

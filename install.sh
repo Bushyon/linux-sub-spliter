@@ -113,8 +113,16 @@ configure_user_config() {
     mkdir -p "$cfg_dir"
 
     if [[ -f "$cfg_file" ]]; then
-        ok "Existing user config kept at $cfg_file"
-        return
+        if [[ "$AUTO_YES" == false && -t 0 ]]; then
+            read -r -p "Config already exists at $cfg_file. Reconfigure? (y/N): " reconf
+            if [[ ! "$reconf" =~ ^[Yy]$ ]]; then
+                ok "Existing user config kept at $cfg_file"
+                return
+            fi
+        else
+            ok "Existing user config kept at $cfg_file"
+            return
+        fi
     fi
 
     cp "$REPO_DIR/config/sub-spliter.conf.example" "$cfg_file"
@@ -123,14 +131,21 @@ configure_user_config() {
         echo
         log "Available PipeWire/PulseAudio output sinks:"
         local sinks_out
-        sinks_out="$(run_as_user "pactl list sinks short" 2>/dev/null || true)"
+        sinks_out="$(run_as_user "pactl list sinks short" 2>/dev/null | grep -Ev '\b(xover_master|sub_lowpass|main_highpass)\b' || true)"
         if [[ -n "$sinks_out" ]]; then
             echo "$sinks_out" | nl -w2 -s') '
             echo
-            read -r -p "Main speaker sink name or pattern [Focusrite]: " input_main
-            read -r -p "Subwoofer sink name or pattern [pci-.*(pro-output|analog-stereo)]: " input_sub
+            read -r -p "Main speaker sink (number, name, or pattern) [Focusrite]: " input_main
+            read -r -p "Subwoofer sink (number, name, or pattern) [pci-.*(pro-output|analog-stereo)]: " input_sub
             read -r -p "Crossover frequency in Hz [80]: " input_hz
             read -r -p "High-pass filter on Main speakers? (true/false) [true]: " input_hp
+
+            if [[ "$input_main" =~ ^[0-9]+$ ]]; then
+                input_main="$(echo "$sinks_out" | sed -n "${input_main}p" | awk '{print $2}')"
+            fi
+            if [[ "$input_sub" =~ ^[0-9]+$ ]]; then
+                input_sub="$(echo "$sinks_out" | sed -n "${input_sub}p" | awk '{print $2}')"
+            fi
 
             [[ -n "$input_main" ]] && sed -i "s|^MAIN_SINK=.*|MAIN_SINK=\"$input_main\"|" "$cfg_file"
             [[ -n "$input_sub" ]]  && sed -i "s|^SUB_SINK=.*|SUB_SINK=\"$input_sub\"|" "$cfg_file"
