@@ -1,0 +1,2 @@
+# Persistent symlink and dialout group permissions for CH340 / LCUS-1 USB Relay
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", SYMLINK+="usb-sub-relay", MODE="0660", GROUP="dialout", TAG+="systemd"

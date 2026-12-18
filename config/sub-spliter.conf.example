@@ -1,0 +1,54 @@
+# linux-sub-spliter configuration
+# Copy to ~/.config/sub-spliter/config.conf (user) or /etc/sub-spliter/config.conf (system)
+
+# ---------------------------------------------------------------------------
+# Audio Devices (exact pactl sink name OR regex/substring pattern)
+# Run `pactl list sinks short` to see available sinks.
+# ---------------------------------------------------------------------------
+MAIN_SINK="Focusrite"
+SUB_SINK="pci-.*(pro-output|analog-stereo)"
+
+# ---------------------------------------------------------------------------
+# Crossover DSP Settings (LADSPA butterworth_1902)
+# ---------------------------------------------------------------------------
+# Frequency split point in Hz (typical: 80 to 120 Hz for desktop subwoofers)
+CROSSOVER_HZ=80
+
+# Butterworth resonance / Q factor (0.5 to 0.707 is flat/clean; avoid > 1.0)
+RESONANCE=0.65
+
+# Apply high-pass filter to the main (Focusrite) output?
+#   true  = Focusrite plays highs above CROSSOVER_HZ, sub plays lows below CROSSOVER_HZ
+#   false = Focusrite plays full-range, sub mirrors lows below CROSSOVER_HZ
+HIGHPASS_MAIN=true
+
+# Independent latency compensation in milliseconds (to phase-align sub & mains)
+SUB_LATENCY_MS=10
+MAIN_LATENCY_MS=10
+
+# Trim volumes for each branch (leave empty to keep current sink volumes)
+SUB_VOLUME="100%"
+MAIN_VOLUME="100%"
+
+# Virtual master sink name & UI description
+VIRTUAL_SINK_NAME="xover_master"
+VIRTUAL_SINK_DESC="Subwoofer_Main_Crossover"
+
+# ---------------------------------------------------------------------------
+# USB Relay Settings (CH340 / LCUS-1 serial relay)
+# ---------------------------------------------------------------------------
+# Enable automatic USB relay power control for the subwoofer
+ENABLE_RELAY=true
+
+# Serial port path (use "auto" to detect /dev/usb-sub-relay -> by-id -> ttyUSB0)
+RELAY_PORT="auto"
+
+# Delay (seconds) after turning relay ON before unmuting audio (prevents amp pop)
+RELAY_ON_DELAY=0.8
+
+# Delay (seconds) after muting audio before turning relay OFF (prevents shutdown thump)
+RELAY_OFF_DELAY=0.3
+
+# Max seconds to wait for PipeWire sinks or USB relay on boot / wake from sleep
+DEVICE_WAIT_TIMEOUT=20
+RELAY_WAIT_TIMEOUT=8

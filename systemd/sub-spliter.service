@@ -1,0 +1,15 @@
+[Unit]
+Description=Linux Subwoofer Crossover & Audio Mirror (PipeWire/PulseAudio LADSPA)
+After=pipewire.service pipewire-pulse.service wireplumber.service
+Wants=pipewire-pulse.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/sub-spliter
+Restart=on-failure
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=10
+
+[Install]
+WantedBy=default.target

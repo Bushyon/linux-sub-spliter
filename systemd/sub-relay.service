@@ -1,0 +1,12 @@
+[Unit]
+Description=Subwoofer USB Relay Power Control (Boot/Shutdown)
+After=local-fs.target systemd-udevd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/sub-relay start
+ExecStop=/usr/local/bin/sub-relay stop
+
+[Install]
+WantedBy=multi-user.target
