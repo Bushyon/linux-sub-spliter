@@ -33,7 +33,7 @@ DEFAULT_CONFIG: Dict[str, str] = {
     "SUB_LATENCY_MS": "10",
     "MAIN_LATENCY_MS": "10",
     "SUB_VOLUME": "100%",
-    "MAIN_VOLUME": "-7.5dB 0dB",
+    "MAIN_VOLUME": "-7.7dB 0dB",
     "VIRTUAL_SINK_NAME": "xover_master",
     "VIRTUAL_SINK_DESC": "Subwoofer_Main_Crossover",
     "ENABLE_RELAY": "true",
