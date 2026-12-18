@@ -33,7 +33,7 @@ DEFAULT_CONFIG: Dict[str, str] = {
     "SUB_LATENCY_MS": "10",
     "MAIN_LATENCY_MS": "10",
     "SUB_VOLUME": "100%",
-    "MAIN_VOLUME": "100%",
+    "MAIN_VOLUME": "-6dB 0dB",
     "VIRTUAL_SINK_NAME": "xover_master",
     "VIRTUAL_SINK_DESC": "Subwoofer_Main_Crossover",
     "ENABLE_RELAY": "true",
@@ -135,8 +135,14 @@ def set_sink_mute(sink: str, muted: bool) -> None:
 
 
 def set_sink_volume(sink: str, volume: str) -> None:
-    if volume:
-        run_cmd(["pactl", "set-sink-volume", sink, volume])
+    tokens = volume.split()
+    if not tokens:
+        return
+    # If any channel uses relative +/- dB or % syntax (e.g. "-6dB 0dB"),
+    # reset to 100% (0 dB) first so restarts never accumulate offsets.
+    if any(t.startswith(("+", "-")) for t in tokens):
+        run_cmd(["pactl", "set-sink-volume", sink, "100%"])
+    run_cmd(["pactl", "set-sink-volume", "--", sink] + tokens)
 
 
 def move_all_sink_inputs(target_sink: str, ignore_sinks: Optional[set] = None) -> None:
@@ -318,10 +324,9 @@ class SubSpliterDaemon:
             "source_dont_move=true",
         ])
 
-        # 6. Apply optional branch trim volumes
+        # 6. Apply optional branch trim volumes (supports per-channel e.g. "-6dB 0dB")
         set_sink_volume(self.sub_lp_sink, self.cfg.get("SUB_VOLUME", ""))
-        if self.highpass_main:
-            set_sink_volume(self.main_hp_sink, self.cfg.get("MAIN_VOLUME", ""))
+        set_sink_volume(main_target, self.cfg.get("MAIN_VOLUME", ""))
 
         # Anti-pop step 3: unmute sub sink now that routing is settled
         set_sink_mute(self.sub_sink, False)
